@@ -25,55 +25,64 @@ activities = {
         "description": "Learn strategies and compete in chess tournaments",
         "schedule": "Fridays, 3:30 PM - 5:00 PM",
         "max_participants": 12,
-        "participants": ["michael@mergington.edu", "daniel@mergington.edu"]
+        "participants": ["michael@mergington.edu", "daniel@mergington.edu"],
+        "waitlist": []
     },
     "Programming Class": {
         "description": "Learn programming fundamentals and build software projects",
         "schedule": "Tuesdays and Thursdays, 3:30 PM - 4:30 PM",
         "max_participants": 20,
-        "participants": ["emma@mergington.edu", "sophia@mergington.edu"]
+        "participants": ["emma@mergington.edu", "sophia@mergington.edu"],
+        "waitlist": []
     },
     "Gym Class": {
         "description": "Physical education and sports activities",
         "schedule": "Mondays, Wednesdays, Fridays, 2:00 PM - 3:00 PM",
         "max_participants": 30,
-        "participants": ["john@mergington.edu", "olivia@mergington.edu"]
+        "participants": ["john@mergington.edu", "olivia@mergington.edu"],
+        "waitlist": []
     },
     "Basketball Team": {
         "description": "Practice basketball skills and compete in school matches",
         "schedule": "Mondays and Wednesdays, 4:00 PM - 5:30 PM",
         "max_participants": 15,
-        "participants": []
+        "participants": [],
+        "waitlist": []
     },
     "Swimming Club": {
         "description": "Improve swimming techniques and train for meets",
         "schedule": "Tuesdays and Thursdays, 4:00 PM - 5:00 PM",
         "max_participants": 18,
-        "participants": []
+        "participants": [],
+        "waitlist": []
     },
     "Drama Club": {
         "description": "Develop acting skills and perform school plays",
         "schedule": "Tuesdays, 3:30 PM - 5:00 PM",
         "max_participants": 20,
-        "participants": []
+        "participants": [],
+        "waitlist": []
     },
     "Art Workshop": {
         "description": "Explore painting, drawing, and mixed-media projects",
         "schedule": "Thursdays, 3:30 PM - 5:00 PM",
         "max_participants": 16,
-        "participants": []
+        "participants": [],
+        "waitlist": []
     },
     "Debate Team": {
         "description": "Build public speaking skills and compete in debates",
         "schedule": "Wednesdays, 3:30 PM - 5:00 PM",
         "max_participants": 16,
-        "participants": []
+        "participants": [],
+        "waitlist": []
     },
     "Science Olympiad": {
         "description": "Prepare for science competitions through hands-on challenges",
         "schedule": "Fridays, 3:30 PM - 5:00 PM",
         "max_participants": 18,
-        "participants": []
+        "participants": [],
+        "waitlist": []
     }
 }
 
@@ -86,6 +95,18 @@ def root():
 @app.get("/activities")
 def get_activities():
     return activities
+
+
+def _promote_waitlisted_students(activity):
+    promoted = []
+    while (
+        activity["waitlist"]
+        and len(activity["participants"]) < activity["max_participants"]
+    ):
+        student = activity["waitlist"].pop(0)
+        activity["participants"].append(student)
+        promoted.append(student)
+    return promoted
 
 
 @app.post("/activities/{activity_name}/signup")
@@ -102,10 +123,49 @@ def signup_for_activity(activity_name: str, email: str):
     if email in activity["participants"]:
         raise HTTPException(status_code=400, detail="Student already signed up for this activity")
 
-    # Validate if activity is full
-    if len(activity["participants"]) >= activity["max_participants"]:
-        raise HTTPException(status_code=400, detail="Activity is full")
+    if email in activity["waitlist"]:
+        raise HTTPException(status_code=400, detail="Student already on the waitlist for this activity")
 
-    # Add student
+    _promote_waitlisted_students(activity)
+    if len(activity["participants"]) >= activity["max_participants"]:
+        activity["waitlist"].append(email)
+        return {
+            "message": f"Added {email} to the waitlist for {activity_name}",
+            "status": "waitlisted",
+        }
+
     activity["participants"].append(email)
-    return {"message": f"Signed up {email} for {activity_name}"}
+    return {
+        "message": f"Signed up {email} for {activity_name}",
+        "status": "enrolled",
+    }
+
+
+@app.delete("/activities/{activity_name}/signup")
+def unregister_from_activity(activity_name: str, email: str):
+    """Unregister a student or remove them from an activity waitlist."""
+    if activity_name not in activities:
+        raise HTTPException(status_code=404, detail="Activity not found")
+
+    activity = activities[activity_name]
+    if email in activity["participants"]:
+        activity["participants"].remove(email)
+        promoted = _promote_waitlisted_students(activity)
+        message = f"Unregistered {email} from {activity_name}"
+        if promoted:
+            message += f"; enrolled {promoted[0]} from the waitlist"
+        return {
+            "message": message,
+            "status": "unregistered",
+            "promoted": promoted,
+        }
+
+    if email in activity["waitlist"]:
+        activity["waitlist"].remove(email)
+        return {
+            "message": f"Removed {email} from the waitlist for {activity_name}",
+            "status": "waitlist_cancelled",
+            "promoted": [],
+        }
+
+    raise HTTPException(status_code=400, detail="Student is not signed up for this activity")
