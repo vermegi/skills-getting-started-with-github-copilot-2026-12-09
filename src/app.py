@@ -97,14 +97,30 @@ def get_activities():
     return activities
 
 
+def _activity_is_full(activity):
+    return len(activity["participants"]) >= activity["max_participants"]
+
+
+def _add_to_activity(activity, email):
+    activity["participants"].append(email)
+
+
+def _add_to_waitlist(activity, email):
+    activity["waitlist"].append(email)
+
+
+def _waitlisted_response(activity_name, email):
+    return {
+        "message": f"Added {email} to the waitlist for {activity_name}",
+        "status": "waitlisted",
+    }
+
+
 def _promote_waitlisted_students(activity):
     promoted = []
-    while (
-        activity["waitlist"]
-        and len(activity["participants"]) < activity["max_participants"]
-    ):
+    while activity["waitlist"] and not _activity_is_full(activity):
         student = activity["waitlist"].pop(0)
-        activity["participants"].append(student)
+        _add_to_activity(activity, student)
         promoted.append(student)
     return promoted
 
@@ -127,14 +143,11 @@ def signup_for_activity(activity_name: str, email: str):
         raise HTTPException(status_code=400, detail="Student already on the waitlist for this activity")
 
     _promote_waitlisted_students(activity)
-    if len(activity["participants"]) >= activity["max_participants"]:
-        activity["waitlist"].append(email)
-        return {
-            "message": f"Added {email} to the waitlist for {activity_name}",
-            "status": "waitlisted",
-        }
+    if _activity_is_full(activity):
+        _add_to_waitlist(activity, email)
+        return _waitlisted_response(activity_name, email)
 
-    activity["participants"].append(email)
+    _add_to_activity(activity, email)
     return {
         "message": f"Signed up {email} for {activity_name}",
         "status": "enrolled",

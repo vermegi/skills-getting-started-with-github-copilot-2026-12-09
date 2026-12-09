@@ -133,6 +133,24 @@ def test_signup_rejects_student_already_on_waitlist(client):
     assert activity["waitlist"] == [email]
 
 
+def test_signup_promotes_existing_waitlist_before_new_student(client):
+    activity_name = "Chess Club"
+    activity = app_module.activities[activity_name]
+    activity["max_participants"] = len(activity["participants"]) + 1
+    activity["waitlist"] = ["first@mergington.edu", "second@mergington.edu"]
+    email = "new-student@mergington.edu"
+
+    response = client.post(
+        f"/activities/{activity_name}/signup",
+        params={"email": email},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "waitlisted"
+    assert activity["participants"][-1] == "first@mergington.edu"
+    assert activity["waitlist"] == ["second@mergington.edu", email]
+
+
 def test_unregister_promotes_first_waitlisted_student(client):
     activity_name = "Chess Club"
     activity = app_module.activities[activity_name]
