@@ -5,7 +5,8 @@ A super simple FastAPI application that allows students to view and sign up for 
 ## Features
 
 - View all available extracurricular activities
-- Sign up for activities
+- Sign up for activities or join their waitlists when they are full
+- Unregister from activities or cancel a waitlist spot; the first waitlisted student is enrolled automatically when a spot opens
 
 ## Getting Started
 
@@ -29,8 +30,9 @@ A super simple FastAPI application that allows students to view and sign up for 
 
 | Method | Endpoint                                                          | Description                                                         |
 | ------ | ----------------------------------------------------------------- | ------------------------------------------------------------------- |
-| GET    | `/activities`                                                     | Get all activities with their details and current participant count |
-| POST   | `/activities/{activity_name}/signup?email=student@mergington.edu` | Sign up for an activity                                             |
+| GET    | `/activities`                                                     | Get all activities, including participants and waitlists            |
+| POST   | `/activities/{activity_name}/signup?email=student@mergington.edu` | Sign up, or join the waitlist when the activity is full             |
+| DELETE | `/activities/{activity_name}/signup?email=student@mergington.edu` | Unregister or cancel a waitlist spot                                 |
 
 ## Data Model
 
@@ -42,6 +44,7 @@ The application uses a simple data model with meaningful identifiers:
    - Schedule
    - Maximum number of participants allowed
    - List of student emails who are signed up
+   - Ordered list of student emails waiting for a spot
 
 2. **Students** - Uses email as identifier:
    - Name
