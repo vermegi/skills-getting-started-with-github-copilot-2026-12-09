@@ -3,6 +3,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const activitySelect = document.getElementById("activity");
   const signupForm = document.getElementById("signup-form");
   const messageDiv = document.getElementById("message");
+  const themeToggle = document.getElementById("theme-toggle");
+
+  themeToggle.addEventListener("click", () => {
+    const enabled = document.body.classList.toggle("aqua-splash");
+    themeToggle.setAttribute("aria-pressed", String(enabled));
+  });
 
   // Function to fetch activities from API
   async function fetchActivities() {

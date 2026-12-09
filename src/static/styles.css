@@ -136,6 +136,50 @@ button:hover {
   background-color: #3949ab;
 }
 
+#theme-toggle {
+  margin-top: 15px;
+  border: 1px solid white;
+}
+
+body.aqua-splash {
+  color: #163f43;
+  background-color: #d9f7f5;
+}
+
+.aqua-splash header,
+.aqua-splash button {
+  background-color: #006d77;
+}
+
+.aqua-splash button:hover {
+  background-color: #00535a;
+}
+
+.aqua-splash section {
+  background-color: #ffffff;
+}
+
+.aqua-splash section h3,
+.aqua-splash .activity-card h4,
+.aqua-splash .participants-section h5 {
+  color: #00636b;
+}
+
+.aqua-splash .activity-card {
+  border-color: #a4d8d6;
+  background-color: #f0fcfb;
+}
+
+.aqua-splash .participants-section {
+  border-color: #a4d8d6;
+  background-color: #ddf5f2;
+}
+
+.aqua-splash .form-group input,
+.aqua-splash .form-group select {
+  border-color: #83b9b8;
+}
+
 .message {
   margin-top: 20px;
   padding: 10px;
