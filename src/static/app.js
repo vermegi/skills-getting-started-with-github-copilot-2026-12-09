@@ -3,6 +3,51 @@ document.addEventListener("DOMContentLoaded", () => {
   const activitySelect = document.getElementById("activity");
   const signupForm = document.getElementById("signup-form");
   const messageDiv = document.getElementById("message");
+  const analyticsContent = document.getElementById("analytics-content");
+
+  async function fetchAnalytics() {
+    try {
+      const response = await fetch("/analytics");
+      if (!response.ok) {
+        throw new Error("Failed to load analytics");
+      }
+      const analytics = await response.json();
+      analyticsContent.replaceChildren();
+
+      if (Object.keys(analytics).length === 0) {
+        analyticsContent.textContent = "No activities available.";
+        return;
+      }
+
+      const table = document.createElement("table");
+      const header = document.createElement("tr");
+      ["Activity", "Participants", "Seats left", "Utilization"].forEach((label) => {
+        const cell = document.createElement("th");
+        cell.scope = "col";
+        cell.textContent = label;
+        header.appendChild(cell);
+      });
+      const head = document.createElement("thead");
+      head.appendChild(header);
+      table.appendChild(head);
+      const body = document.createElement("tbody");
+      Object.entries(analytics).forEach(([name, details]) => {
+        const row = document.createElement("tr");
+        [name, details.total_participants, details.remaining_seats, `${details.utilization_percentage}%`]
+          .forEach((value) => {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.appendChild(cell);
+          });
+        body.appendChild(row);
+      });
+      table.appendChild(body);
+      analyticsContent.appendChild(table);
+    } catch (error) {
+      analyticsContent.textContent = "Failed to load analytics. Please try again later.";
+      console.error("Error fetching analytics:", error);
+    }
+  }
 
   // Function to fetch activities from API
   async function fetchActivities() {
@@ -89,7 +134,7 @@ document.addEventListener("DOMContentLoaded", () => {
         messageDiv.textContent = result.message;
         messageDiv.className = "success";
         signupForm.reset();
-        await fetchActivities();
+        await Promise.all([fetchActivities(), fetchAnalytics()]);
       } else {
         messageDiv.textContent = result.detail || "An error occurred";
         messageDiv.className = "error";
@@ -111,4 +156,5 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Initialize app
   fetchActivities();
+  fetchAnalytics();
 });
