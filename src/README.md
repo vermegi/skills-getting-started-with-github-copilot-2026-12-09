@@ -6,6 +6,7 @@ A super simple FastAPI application that allows students to view and sign up for 
 
 - View all available extracurricular activities
 - Sign up for activities
+- View current participation and capacity analytics for each activity
 
 ## Getting Started
 
@@ -30,7 +31,12 @@ A super simple FastAPI application that allows students to view and sign up for 
 | Method | Endpoint                                                          | Description                                                         |
 | ------ | ----------------------------------------------------------------- | ------------------------------------------------------------------- |
 | GET    | `/activities`                                                     | Get all activities with their details and current participant count |
+| GET    | `/analytics`                                                      | Get utilization, remaining seats, and participant totals by activity |
 | POST   | `/activities/{activity_name}/signup?email=student@mergington.edu` | Sign up for an activity                                             |
+
+`GET /analytics` returns an object keyed by activity name. Each value contains
+`utilization_percentage` (rounded to two decimal places, or zero for zero
+capacity), `remaining_seats` (never negative), and `total_participants`.
 
 ## Data Model
 

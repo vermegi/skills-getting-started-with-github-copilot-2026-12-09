@@ -88,6 +88,20 @@ def get_activities():
     return activities
 
 
+@app.get("/analytics")
+def get_analytics():
+    analytics = {}
+    for name, activity in activities.items():
+        total = len(activity["participants"])
+        capacity = activity["max_participants"]
+        analytics[name] = {
+            "utilization_percentage": round(total / capacity * 100, 2) if capacity > 0 else 0,
+            "remaining_seats": max(capacity - total, 0),
+            "total_participants": total,
+        }
+    return analytics
+
+
 @app.post("/activities/{activity_name}/signup")
 def signup_for_activity(activity_name: str, email: str):
     """Sign up a student for an activity"""
