@@ -37,6 +37,63 @@ def test_get_activities_returns_available_activities(client):
     assert "Drama Club" in response.json()
 
 
+def test_analytics_reports_each_activity(client):
+    response = client.get("/analytics")
+
+    assert response.status_code == 200
+    assert set(response.json()) == set(app_module.activities)
+    assert response.json()["Chess Club"] == {
+        "utilization_percentage": 16.67,
+        "remaining_seats": 10,
+        "total_participants": 2,
+    }
+    assert response.json()["Drama Club"] == {
+        "utilization_percentage": 0,
+        "remaining_seats": 20,
+        "total_participants": 0,
+    }
+
+
+@pytest.mark.parametrize(
+    ("capacity", "participant_count", "percentage", "remaining"),
+    [(2, 2, 100, 0), (0, 0, 0, 0), (0, 1, 0, 0), (2, 3, 150, 0)],
+)
+def test_analytics_handles_capacity_edges(client, capacity, participant_count, percentage, remaining):
+    app_module.activities["Chess Club"]["max_participants"] = capacity
+    app_module.activities["Chess Club"]["participants"] = ["student"] * participant_count
+
+    analytics = client.get("/analytics").json()["Chess Club"]
+
+    assert analytics == {
+        "utilization_percentage": percentage,
+        "remaining_seats": remaining,
+        "total_participants": participant_count,
+    }
+
+
+def test_analytics_updates_after_signup(client):
+    response = client.post(
+        "/activities/Chess Club/signup",
+        params={"email": "new-student@mergington.edu"},
+    )
+
+    assert response.status_code == 200
+    assert client.get("/analytics").json()["Chess Club"] == {
+        "utilization_percentage": 25,
+        "remaining_seats": 9,
+        "total_participants": 3,
+    }
+
+
+def test_analytics_with_no_activities(client):
+    app_module.activities.clear()
+
+    response = client.get("/analytics")
+
+    assert response.status_code == 200
+    assert response.json() == {}
+
+
 def test_signup_adds_student_to_activity(client):
     # Arrange
     activity_name = "Chess Club"
